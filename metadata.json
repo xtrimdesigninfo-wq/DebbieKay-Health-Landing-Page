@@ -1,0 +1,6 @@
+{
+  "name": "Is Your Safe Period Really Safe? | dbk.health",
+  "description": "Free live women's health class by dbk.health on Saturday, 19 December 2026 at 7:00 PM WAT. Learn how your cycle, ovulation, and fertile window really work.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
