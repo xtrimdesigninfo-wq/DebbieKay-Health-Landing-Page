@@ -7,20 +7,57 @@ interface CountdownTimerProps {
   variant?: 'light' | 'dark';
 }
 
+type UnitKey = 'days' | 'hours' | 'minutes' | 'seconds';
+
 export function CountdownTimer({
   targetIso,
   endedText,
   variant = 'light',
 }: CountdownTimerProps) {
-  const [parts, setParts] = useState(() => getCountdownParts(targetIso));
+  const [state, setState] = useState(() => ({
+    targetIso,
+    parts: getCountdownParts(targetIso),
+    changed: {
+      days: false,
+      hours: false,
+      minutes: false,
+      seconds: false,
+    } as Record<UnitKey, boolean>,
+  }));
 
   useEffect(() => {
-    setParts(getCountdownParts(targetIso));
-    const timer = window.setInterval(() => {
-      setParts(getCountdownParts(targetIso));
-    }, 1000);
+    const updateParts = () => {
+      setState((prev) => {
+        const next = getCountdownParts(targetIso);
+        if (
+          prev.targetIso === targetIso &&
+          next.days === prev.parts.days &&
+          next.hours === prev.parts.hours &&
+          next.minutes === prev.parts.minutes &&
+          next.seconds === prev.parts.seconds &&
+          next.isEnded === prev.parts.isEnded
+        ) {
+          return prev;
+        }
+        return {
+          targetIso,
+          parts: next,
+          changed: {
+            days: prev.targetIso === targetIso && next.days !== prev.parts.days,
+            hours: prev.targetIso === targetIso && next.hours !== prev.parts.hours,
+            minutes: prev.targetIso === targetIso && next.minutes !== prev.parts.minutes,
+            seconds: prev.targetIso === targetIso && next.seconds !== prev.parts.seconds,
+          },
+        };
+      });
+    };
+
+    updateParts();
+    const timer = window.setInterval(updateParts, 1000);
     return () => window.clearInterval(timer);
   }, [targetIso]);
+
+  const { parts, changed } = state;
 
   if (parts.isEnded) {
     return (
@@ -37,11 +74,11 @@ export function CountdownTimer({
     );
   }
 
-  const cells = [
-    { label: 'Days', value: parts.days },
-    { label: 'Hours', value: parts.hours },
-    { label: 'Minutes', value: parts.minutes },
-    { label: 'Seconds', value: parts.seconds },
+  const cells: Array<{ key: UnitKey; label: string; value: number }> = [
+    { key: 'days', label: 'Days', value: parts.days },
+    { key: 'hours', label: 'Hours', value: parts.hours },
+    { key: 'minutes', label: 'Minutes', value: parts.minutes },
+    { key: 'seconds', label: 'Seconds', value: parts.seconds },
   ];
 
   return (
@@ -59,7 +96,7 @@ export function CountdownTimer({
               }`}
             >
               <div className="countdown-digit-stage text-2xl sm:text-3xl font-bold tabular-nums leading-none">
-                <span key={formatted} className="countdown-digit-tick">
+                <span key={formatted} className={changed[cell.key] ? 'countdown-digit-tick' : undefined}>
                   {formatted}
                 </span>
               </div>

@@ -467,15 +467,28 @@ export function LandingPage({ data }: LandingPageProps) {
             <div className="max-w-[1140px] mx-auto px-4 sm:px-6 w-full">
               <div className="rounded-[24px] bg-white/10 backdrop-blur-sm border border-white/20 p-6 sm:p-10 shadow-[0_14px_34px_-8px_rgba(31,7,22,0.45)] grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
                 <div className="md:col-span-5">
-                  <div className="rounded-[20px] overflow-hidden bg-white/10 border border-white/20 aspect-[4/3]">
-                    <img
-                      src={hostImageSrc}
-                      alt={`Deborah Kayode (${siteContent.host_name})`}
-                      loading="eager"
-                      referrerPolicy="no-referrer"
-                      onError={() => setHostImgFailed(true)}
-                      className="w-full h-full object-cover object-top"
-                    />
+                  <div className="rounded-[20px] overflow-hidden bg-white/10 border border-white/20 aspect-[4/5] max-w-[360px] mx-auto md:max-w-none">
+                    <picture className="block w-full h-full">
+                      {hostImageSrc === DEFAULT_HERO_ILLUSTRATION && (
+                        <source
+                          type="image/webp"
+                          srcSet="/assets/aistudio/host-480w.webp 480w, /assets/aistudio/host-960w.webp 765w"
+                          sizes="(min-width: 768px) 425px, calc(100vw - 64px)"
+                        />
+                      )}
+                      <img
+                        src={hostImageSrc}
+                        alt={`Deborah Kayode (${siteContent.host_name})`}
+                        width={765}
+                        height={1360}
+                        loading="eager"
+                        decoding="async"
+                        fetchPriority="low"
+                        referrerPolicy="no-referrer"
+                        onError={() => setHostImgFailed(true)}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </picture>
                   </div>
                 </div>
 

@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   computePairMetrics,
   computePairTransforms,
@@ -6,6 +6,8 @@ import {
   PairMetrics,
   SlideDirection,
 } from '../../utils/horizontalScrollPair';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface HorizontalPanelConfig {
   id: string;
@@ -51,13 +53,14 @@ export function HorizontalScrollPair({
     })
   );
   const activePanelRef = useRef<0 | 1>(0);
-  const rafIdRef = useRef<number | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
+  const measureRafRef = useRef<number | null>(null);
+  const userScrolledRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    setPrefersReducedMotion(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
@@ -101,7 +104,10 @@ export function HorizontalScrollPair({
     });
 
     metricsRef.current = nextMetrics;
-    outerEl.style.height = `${nextMetrics.outerHeight}px`;
+    const nextHeight = `${nextMetrics.outerHeight}px`;
+    if (outerEl.style.height !== nextHeight) {
+      outerEl.style.height = nextHeight;
+    }
     applyTransforms();
   }, [applyTransforms]);
 
@@ -121,25 +127,39 @@ export function HorizontalScrollPair({
     [measureAndApply]
   );
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (prefersReducedMotion) return;
 
     measureAndApply();
 
+    const handleHashNavigation = (smooth = true) => {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (hash === firstPanel.id) {
+        scrollToPanel('first', smooth);
+      } else if (hash === secondPanel.id) {
+        scrollToPanel('second', smooth);
+      }
+    };
+
+    if (window.location.hash && !userScrolledRef.current) {
+      handleHashNavigation(false);
+    }
+
     const scheduleUpdate = () => {
-      if (rafIdRef.current !== null) return;
-      rafIdRef.current = window.requestAnimationFrame(() => {
-        rafIdRef.current = null;
+      userScrolledRef.current = true;
+      if (scrollRafRef.current !== null) return;
+      scrollRafRef.current = window.requestAnimationFrame(() => {
+        scrollRafRef.current = null;
         applyTransforms();
       });
     };
 
     const scheduleMeasure = () => {
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
+      if (measureRafRef.current !== null) {
+        window.cancelAnimationFrame(measureRafRef.current);
       }
-      rafIdRef.current = window.requestAnimationFrame(() => {
-        rafIdRef.current = null;
+      measureRafRef.current = window.requestAnimationFrame(() => {
+        measureRafRef.current = null;
         measureAndApply();
       });
     };
@@ -158,18 +178,14 @@ export function HorizontalScrollPair({
     let cancelled = false;
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       document.fonts.ready.then(() => {
-        if (!cancelled) measureAndApply();
+        if (!cancelled) {
+          measureAndApply();
+          if (window.location.hash && !userScrolledRef.current) {
+            handleHashNavigation(false);
+          }
+        }
       });
     }
-
-    const handleHashNavigation = (smooth = true) => {
-      const hash = window.location.hash.replace(/^#/, '');
-      if (hash === firstPanel.id) {
-        scrollToPanel('first', smooth);
-      } else if (hash === secondPanel.id) {
-        scrollToPanel('second', smooth);
-      }
-    };
 
     const handleAnchorClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
@@ -192,12 +208,6 @@ export function HorizontalScrollPair({
     window.addEventListener('hashchange', onHashChange);
     document.addEventListener('click', handleAnchorClick);
 
-    if (window.location.hash) {
-      window.setTimeout(() => {
-        if (!cancelled) handleHashNavigation(false);
-      }, 60);
-    }
-
     return () => {
       cancelled = true;
       window.removeEventListener('scroll', scheduleUpdate);
@@ -205,9 +215,13 @@ export function HorizontalScrollPair({
       window.removeEventListener('hashchange', onHashChange);
       document.removeEventListener('click', handleAnchorClick);
       if (resizeObserver) resizeObserver.disconnect();
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+      if (measureRafRef.current !== null) {
+        window.cancelAnimationFrame(measureRafRef.current);
+        measureRafRef.current = null;
       }
     };
   }, [
@@ -281,7 +295,10 @@ export function HorizontalScrollPair({
           ref={trackRef}
           data-testid={`hscroll-track-${pairId}`}
           className="flex h-full will-change-transform"
-          style={{ width: '200%' }}
+          style={{
+            width: '200%',
+            transform: direction === 'right' ? 'translate3d(-50%, 0, 0)' : 'translate3d(0, 0, 0)',
+          }}
         >
           {direction === 'left' ? (
             <>

@@ -33,19 +33,19 @@ export async function fetchLandingData(): Promise<LandingData> {
   }
 
   try {
-    const [siteRes, audienceRes, outcomesRes, benefitsRes, testimonialsRes, faqsRes] =
-      await Promise.all([
-        supabase.from('site_content').select('*').eq('id', 1).maybeSingle(),
-        supabase.from('audience_items').select('*').order('order_index', { ascending: true }),
-        supabase.from('outcomes').select('*').order('order_index', { ascending: true }),
-        supabase.from('benefits').select('*').order('order_index', { ascending: true }),
-        supabase.from('testimonials').select('*').order('order_index', { ascending: true }),
-        supabase.from('faqs').select('*').order('order_index', { ascending: true }),
-      ]);
+    const siteRes = await supabase.from('site_content').select('*').eq('id', 1).maybeSingle();
 
     if (siteRes.error || !siteRes.data) {
       return DEFAULT_CONTENT;
     }
+
+    const [audienceRes, outcomesRes, benefitsRes, testimonialsRes, faqsRes] = await Promise.all([
+      supabase.from('audience_items').select('*').order('order_index', { ascending: true }),
+      supabase.from('outcomes').select('*').order('order_index', { ascending: true }),
+      supabase.from('benefits').select('*').order('order_index', { ascending: true }),
+      supabase.from('testimonials').select('*').order('order_index', { ascending: true }),
+      supabase.from('faqs').select('*').order('order_index', { ascending: true }),
+    ]);
 
     return {
       siteContent: mergeSiteContent(siteRes.data as Partial<SiteContent>),

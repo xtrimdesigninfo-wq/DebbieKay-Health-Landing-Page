@@ -1,4 +1,6 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface RevealSectionProps {
   children: ReactNode;
@@ -10,9 +12,15 @@ export function RevealSection({ children, className = '', id }: RevealSectionPro
   const ref = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 0.98 || Boolean(window.location.hash)) {
       setVisible(true);
       return;
     }
@@ -24,7 +32,7 @@ export function RevealSection({ children, className = '', id }: RevealSectionPro
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.05, rootMargin: '0px 0px -16px 0px' }
     );
 
     observer.observe(el);

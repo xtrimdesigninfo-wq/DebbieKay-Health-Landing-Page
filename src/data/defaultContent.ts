@@ -1,7 +1,7 @@
 import { LandingData, SiteContent } from '../types/content';
 
 export const DEFAULT_HERO_ILLUSTRATION =
-  '/assets/aistudio/Gemini_Generated_Image_qtp4ftqtp4ftqtp4_d0beb3f0.jpeg';
+  '/assets/aistudio/Gemini_Generated_Image_60xhf960xhf960xh_0d0386f7.jpeg';
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   id: 1,

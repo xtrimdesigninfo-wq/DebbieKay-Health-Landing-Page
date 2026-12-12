@@ -189,7 +189,7 @@ export function TestimonialSlider({ testimonials }: TestimonialSliderProps) {
 
       {/* Sliding Track Viewport */}
       <div
-        className="overflow-hidden -mx-2.5 sm:-mx-3 py-1"
+        className="overflow-hidden -mx-2.5 sm:-mx-3 pt-2 pb-5 -mb-4"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -227,7 +227,10 @@ export function TestimonialSlider({ testimonials }: TestimonialSliderProps) {
                       <img
                         src={safeImg}
                         alt={`Feedback from ${t.name}`}
+                        width={640}
+                        height={192}
                         loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => setFailedImages((prev) => ({ ...prev, [t.id]: true }))}
                         className="w-full h-48 object-cover"
